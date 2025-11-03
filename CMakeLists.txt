@@ -17,12 +17,18 @@ endif()
 # option(RNN_ENABLE_X86_RTCD "Activer la détection des instructions x86 à l'exécution (RTCD)" OFF)
 # if(ANDROID OR IOS)
 #     set(RNN_ENABLE_X86_RTCD OFF)
-#     message(STATUS "$$$ RTCD désactivé : plateforme non-x86")
+#     message(STATUS "$$$ RTCD OFF : plateforme non-x86")
 # endif()
 # if(RNN_ENABLE_X86_RTCD)
-#     message(STATUS "$$$ RTCD activé")
-#     add_definitions(-DRNN_ENABLE_X86_RTCD=1 -DCPU_INFO_BY_ASM=1)
+#     message(STATUS "$$$ RTCD ON")
 # endif()
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|i686|i386")
+    set(RNN_ENABLE_X86_RTCD ON)
+    message(STATUS "$$$ RTCD ON")
+else()
+    set(RNN_ENABLE_X86_RTCD OFF)
+    message(STATUS "$$$ RTCD OFF")
+endif()
 
 # if (MSVC)
 #     set(HAS_SSE2 TRUE)
@@ -118,13 +124,32 @@ list(APPEND RNNOISE_SOURCES "${RNNOISE_DATA_C}")
 
 
 # 10. Crée la bibliothèque RNNoise
-# add_library(rnnoise STATIC ${SOURCE_FILES})
-add_library(rnnoise SHARED ${RNNOISE_SOURCES})
+add_library(rnnoise STATIC ${RNNOISE_SOURCES})
+# add_library(rnnoise SHARED ${RNNOISE_SOURCES})
 # if(BUILD_SHARED_LIBS)
 # 	add_library(rnnoise MODULE ${RNNOISE_SOURCES})
 # else()
 # 	add_library(rnnoise STATIC ${RNNOISE_SOURCES})
 # endif()
+
+# # FIXME FHA à tester
+# if(BUILD_SHARED_LIBS)
+#     if(WIN32)
+#         # Exporte automatiquement tous les symboles sous Windows
+#         set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS TRUE)
+#     endif()
+# endif()
+
+
+# 12. Répertoires d'inclusion et en-têtes publics
+target_include_directories(rnnoise PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/x86
+)
+target_include_directories(rnnoise PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+)
 
 # 4. Flags spécifiques à la cible (target_compile_options)
 # if(RNN_ENABLE_X86_RTCD)
@@ -153,20 +178,29 @@ endif()
 
 # ajout flags spécifiques
 if(RNN_ENABLE_X86_RTCD)
+    message(STATUS "$$$ RNN_ENABLE_X86_RTCD is ON")
     if(HAS_SSE4_1)
+        message(STATUS "$$$ HAS_SSE4_1 is true")
         if(MSVC)
             set_source_files_properties(${RNN_SOURCES_SSE4_1} PROPERTIES COMPILE_FLAGS "/arch:SSE2")
         else()
             set_source_files_properties(${RNN_SOURCES_SSE4_1} PROPERTIES COMPILE_FLAGS "-msse4.1")
         endif()
+    else()
+        message(STATUS "$$$ HAS_SSE4_1 is false ")
     endif()
     if(HAS_AVX2)
+        message(STATUS "$$$ HAS_AVX2 is true")
         if(MSVC)
             set_source_files_properties(${RNN_SOURCES_AVX2} PROPERTIES COMPILE_FLAGS "/arch:AVX2")
         else()
             set_source_files_properties(${RNN_SOURCES_AVX2} PROPERTIES COMPILE_FLAGS "-mavx2 -mfma")
         endif()
+    else()
+            message(STATUS "$$$ HAS_AVX2 is false")
     endif()
+else()
+    message(STATUS "$$$ RNN_ENABLE_X86_RTCD is OFF")
 endif()
 
 # flag globaux
@@ -198,14 +232,6 @@ set_target_properties(rnnoise PROPERTIES
     SOVERSION "1"
 )
 
-# 12. Répertoires d'inclusion et en-têtes publics
-target_include_directories(rnnoise PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src  # Ajoute src/ aux chemins d'inclusion
-)
-target_include_directories(rnnoise PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
-)
 
 # 13. Frameworks Apple (CoreFoundation, CoreServices)
 if(APPLE)
@@ -221,6 +247,7 @@ install(TARGETS rnnoise
     EXPORT RNNoiseTargets
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
