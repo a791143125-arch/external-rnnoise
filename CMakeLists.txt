@@ -7,23 +7,16 @@ include(rnnoise_functions.cmake)
 include(rnnoise_config.cmake)
 
 # enable RTCD for x86 architectures
-message(STATUS "System Processor: ${CMAKE_SYSTEM_PROCESSOR}") # FIXME FHA
-message(STATUS "ANDROID: ${ANDROID}") # FIXME FHA
-message(STATUS "IOS: ${IOS}") # FIXME FHA
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86|i386|i686|x86_64|AMD64")
     if(NOT (ANDROID OR IOS))
         set(RNN_ENABLE_X86_RTCD ON)
         message(STATUS "RTCD enabled for x86 architectures for RNNoise")
     else()
         set(RNN_ENABLE_X86_RTCD OFF)
-        message(STATUS "RTCD disabled for x86 on mobile platforms") # FIXME FHA
     endif()
 else()
     set(RNN_ENABLE_X86_RTCD OFF)
-    message(STATUS "RTCD disabled for non-x86 architectures") # FIXME FHA
 endif()
-message(STATUS "RNN_ENABLE_X86_RTCD: ${RNN_ENABLE_X86_RTCD}, System Processor: ${CMAKE_SYSTEM_PROCESSOR}") # FIXME FHA
-
 
 if(RNN_CPU_X86 OR RNN_CPU_X64)
     cmake_dependent_option(RNN_X86_MAY_HAVE_SSE4_1 "Does runtime check for SSE4.1 support for RNNoise" ON "SSE4_1_SUPPORTED" OFF)
@@ -60,7 +53,6 @@ if(RNN_ENABLE_X86_RTCD)
         ${RNN_SOURCES_AVX2}
         ${RNN_SOURCES_X86_RTCD}
     )
-    message(STATUS "$$$ Sources sse4, avx2 and x86_rtcd added, because RNN_ENABLE_X86_RTCD") # FIXME FHA
 endif()
 
 # Get RNNoise model
@@ -70,14 +62,17 @@ endif()
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/model_version" MODEL_HASH)
 string(STRIP "${MODEL_HASH}" MODEL_HASH)
 set(MODEL_FILE "rnnoise_data-${MODEL_HASH}.tar.gz")
-set(MODEL_TAR_PATH "${CMAKE_CURRENT_SOURCE_DIR}/${MODEL_FILE}")
+set(MODEL_TAR_PATH "${CMAKE_CURRENT_BINARY_DIR}/${MODEL_FILE}")
 set(MODEL_URL "https://media.xiph.org/rnnoise/models/${MODEL_FILE}")
-set(RNNOISE_DATA_C "${CMAKE_CURRENT_SOURCE_DIR}/src/rnnoise_data.c")
+set(RNNOISE_DATA_C "${CMAKE_CURRENT_BINARY_DIR}/src/rnnoise_data.c")
+
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/src")
+
 # archive of the model
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/rnnoise_data-${MODEL_HASH}.tar.gz")
+if(NOT EXISTS "${CMAKE_CURRENT_BINARY_DIR}/rnnoise_data-${MODEL_HASH}.tar.gz")
     execute_process(
         COMMAND curl -L -o "${MODEL_TAR_PATH}" "${MODEL_URL}"
-        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
         RESULT_VARIABLE download_result
     )
     message(STATUS "Download RNNoise model")
@@ -123,7 +118,7 @@ endif()
 if(NOT EXISTS "${RNNOISE_DATA_C}")
     execute_process(
         COMMAND ${CMAKE_COMMAND} -E tar xzf "${MODEL_TAR_PATH}"
-        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
         RESULT_VARIABLE extract_result
     )
     message(STATUS "Extract RNNoise model")
@@ -136,9 +131,7 @@ endif()
 list(APPEND RNNOISE_SOURCES "${RNNOISE_DATA_C}")
 
 if(SSE4_1_SUPPORTED)
-    message(STATUS "$$$+1 SSE4_1_SUPPORTED") # FIXME FHA
     if(RNN_X86_MAY_HAVE_SSE4_1)
-        message(STATUS "$$$+1    and RNN_X86_MAY_HAVE_SSE4_1 ") # FIXME FHA
         if(MSVC)
             set_source_files_properties(${RNN_SOURCES_SSE4_1} PROPERTIES COMPILE_FLAGS "/arch:SSE2")
             set_source_files_properties(${RNN_SOURCES_SSE4_1} PROPERTIES COMPILE_DEFINITIONS "__SSE4_1__")  
@@ -148,15 +141,13 @@ if(SSE4_1_SUPPORTED)
     endif()
 endif()
 if(AVX2_SUPPORTED)
-  message(STATUS "$$$+2 AVX2_SUPPORTED") # FIXME FHA
-  if(RNN_X86_MAY_HAVE_AVX2)
-    message(STATUS "$$$+2    and RNN_X86_MAY_HAVE_AVX2") # FIXME FHA
-    if(MSVC)
-      set_source_files_properties(${RNN_SOURCES_AVX2} PROPERTIES COMPILE_FLAGS "/arch:AVX2")
-    else()
-      set_source_files_properties(${RNN_SOURCES_AVX2} PROPERTIES COMPILE_FLAGS "-mavx -mavx2 -mfma")
+    if(RNN_X86_MAY_HAVE_AVX2)
+        if(MSVC)
+            set_source_files_properties(${RNN_SOURCES_AVX2} PROPERTIES COMPILE_FLAGS "/arch:AVX2")
+        else()
+            set_source_files_properties(${RNN_SOURCES_AVX2} PROPERTIES COMPILE_FLAGS "-mavx -mavx2 -mfma")
+        endif()
     endif()
-  endif()
 endif()
 
 add_library(rnnoise STATIC ${RNNOISE_SOURCES})
@@ -164,6 +155,7 @@ add_library(rnnoise STATIC ${RNNOISE_SOURCES})
 target_include_directories(rnnoise PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/src/x86
+    ${CMAKE_CURRENT_BINARY_DIR}/src
 )
 target_include_directories(rnnoise PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -173,22 +165,6 @@ target_include_directories(rnnoise PUBLIC
 if(RNN_X86_MAY_HAVE_SSE4_1 OR RNN_X86_MAY_HAVE_AVX2)
   target_compile_definitions(rnnoise PRIVATE RNN_ENABLE_X86_RTCD)
 endif()
-
-# FIXME FHA ===
-message(STATUS "--- RNN options ---")
-if(SSE4_1_SUPPORTED)
-  message(STATUS "$$$- SSE4_1_SUPPORTED")
-endif()
-if(AVX2_SUPPORTED)
-  message(STATUS "$$$- AVX2_SUPPORTED")
-endif()
-if(RNN_X86_MAY_HAVE_SSE4_1)
-  message(STATUS "$$$- RNN_X86_MAY_HAVE_SSE4_1")
-endif()
-if(RNN_X86_MAY_HAVE_AVX2)
-  message(STATUS "$$$- RNN_X86_MAY_HAVE_AVX2")
-endif()
-# ===
 
 if(MSVC)
     target_compile_options(rnnoise PRIVATE /wd4244 /wd4305)
