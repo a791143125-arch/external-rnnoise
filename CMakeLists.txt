@@ -26,18 +26,12 @@ message(STATUS "RNN_ENABLE_X86_RTCD: ${RNN_ENABLE_X86_RTCD}, System Processor: $
 
 
 if(RNN_CPU_X86 OR RNN_CPU_X64)
-    cmake_dependent_option(RNN_X86_MAY_HAVE_SSE "Does runtime check for SSE1 support for RNNoise" ON "SSE1_SUPPORTED" OFF)
-    cmake_dependent_option(RNN_X86_MAY_HAVE_SSE2 "Does runtime check for SSE2 support for RNNoise" ON "SSE2_SUPPORTED" OFF)
     cmake_dependent_option(RNN_X86_MAY_HAVE_SSE4_1 "Does runtime check for SSE4.1 support for RNNoise" ON "SSE4_1_SUPPORTED" OFF)
-    cmake_dependent_option(RNN_X86_MAY_HAVE_AVX "Does runtime check for AVX support for RNNoise" ON "AVX_SUPPORTED" OFF)
     cmake_dependent_option(RNN_X86_MAY_HAVE_AVX2 "Does runtime check for AVX2 support for RNNoise" ON "AVX2_SUPPORTED" OFF)
 endif()
 
 if(RNN_CPU_X86 OR RNN_CPU_X64)
-    add_feature_info(X86_MAY_HAVE_SSE RNN_X86_MAY_HAVE_SSE "does runtime check for SSE1 support for RNNoise")
-    add_feature_info(X86_MAY_HAVE_SSE2 RNN_X86_MAY_HAVE_SSE2 "does runtime check for SSE2 support for RNNoise")
     add_feature_info(X86_MAY_HAVE_SSE4_1 RNN_X86_MAY_HAVE_SSE4_1 "does runtime check for SSE4_1 support for RNNoise")
-    add_feature_info(X86_MAY_HAVE_AVX RNN_X86_MAY_HAVE_AVX "does runtime check for AVX support for RNNoise")
     add_feature_info(X86_MAY_HAVE_AVX2 RNN_X86_MAY_HAVE_AVX2 "does runtime check for AVX2 support for RNNoise")
 endif()
 
@@ -176,43 +170,20 @@ target_include_directories(rnnoise PUBLIC
     $<INSTALL_INTERFACE:include>
 )
 
-if(RNN_X86_MAY_HAVE_SSE
-   OR RNN_X86_MAY_HAVE_SSE2
-   OR RNN_X86_MAY_HAVE_SSE4_1
-   OR RNN_X86_MAY_HAVE_AVX
-   OR RNN_X86_MAY_HAVE_AVX2)
+if(RNN_X86_MAY_HAVE_SSE4_1 OR RNN_X86_MAY_HAVE_AVX2)
   target_compile_definitions(rnnoise PRIVATE RNN_ENABLE_X86_RTCD)
 endif()
 
 # FIXME FHA ===
 message(STATUS "--- RNN options ---")
-if(SSE1_SUPPORTED)
-  message(STATUS "$$$- SSE1_SUPPORTED")
-endif()
-if(SSE2_SUPPORTED)
-  message(STATUS "$$$- SSE2_SUPPORTED")
-endif()
 if(SSE4_1_SUPPORTED)
   message(STATUS "$$$- SSE4_1_SUPPORTED")
-endif()
-if(AVX_SUPPORTED)
-  message(STATUS "$$$- AVX_SUPPORTED")
 endif()
 if(AVX2_SUPPORTED)
   message(STATUS "$$$- AVX2_SUPPORTED")
 endif()
-
-if(RNN_X86_MAY_HAVE_SSE)
-  message(STATUS "$$$- RNN_X86_MAY_HAVE_SSE")
-endif()
-if(RNN_X86_MAY_HAVE_SSE2)
-  message(STATUS "$$$- RNN_X86_MAY_HAVE_SSE2")
-endif()
 if(RNN_X86_MAY_HAVE_SSE4_1)
   message(STATUS "$$$- RNN_X86_MAY_HAVE_SSE4_1")
-endif()
-if(RNN_X86_MAY_HAVE_AVX)
-  message(STATUS "$$$- RNN_X86_MAY_HAVE_AVX")
 endif()
 if(RNN_X86_MAY_HAVE_AVX2)
   message(STATUS "$$$- RNN_X86_MAY_HAVE_AVX2")
