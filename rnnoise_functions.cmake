@@ -1,3 +1,5 @@
+# This file is adapted from opus_functions.cmake file in Opus library.
+ 
 function(get_library_version RNN_LIBRARY_VERSION RNN_LIBRARY_VERSION_MAJOR)
   file(STRINGS configure.ac opus_lt_current_string
        LIMIT_COUNT 1
