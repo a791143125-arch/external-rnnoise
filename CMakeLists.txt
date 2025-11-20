@@ -203,7 +203,7 @@ if(RNN_X86_MAY_HAVE_SSE
    OR RNN_X86_MAY_HAVE_SSE2
    OR RNN_X86_MAY_HAVE_SSE4_1
    OR RNN_X86_MAY_HAVE_AVX2)
-  target_compile_definitions(opus PRIVATE OPUS_HAVE_RTCD)
+  target_compile_definitions(rnnoise PRIVATE OPUS_HAVE_RTCD)
 endif()
 
 
