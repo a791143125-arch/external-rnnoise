@@ -93,12 +93,12 @@ endif()
 # Get RNNoise model
 # The model is downloaded, checked and extracted during configure step, then the file rnnoise_data.c is added to the sources.
 # If the model already exist, we simply check the version by comparing the hash found in model_version with the hash of the archive.
-# If this archive is not found or if the hash is wrong, the model removed and the right one is downloaded.
+# If this archive is not found or if the hash is wrong, the model is removed and the right one is downloaded.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/model_version" MODEL_HASH)
 string(STRIP "${MODEL_HASH}" MODEL_HASH)
 set(MODEL_FILE "rnnoise_data-${MODEL_HASH}.tar.gz")
 set(MODEL_TAR_PATH "${CMAKE_CURRENT_BINARY_DIR}/${MODEL_FILE}")
-set(MODEL_URL "https://media.xiph.org/rnnoise/models/${MODEL_FILE}")
+set(MODEL_URL "https://download.linphone.org/files/${MODEL_FILE}")
 set(RNNOISE_DATA_C "${CMAKE_CURRENT_BINARY_DIR}/src/rnnoise_data.c")
 
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/src")
